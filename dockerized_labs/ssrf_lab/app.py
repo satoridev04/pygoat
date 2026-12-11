@@ -2,6 +2,26 @@ from flask import Flask, render_template, request, redirect, url_for, flash
 import os
 import requests
 
+
+def _confine_path(base, path):
+    """Return the canonical form of ``path`` after checking that it stays inside ``base``."""
+    import os
+    import pathlib
+
+    root = os.path.realpath(os.fsdecode(base))
+    target = os.fsdecode(path)
+    if chr(0) in target:
+        raise PermissionError("refusing a path that contains a NUL byte")
+    real = os.path.realpath(target)
+    try:
+        inside = os.path.commonpath([root, real]) == root
+    except ValueError:
+        inside = False
+    if not inside:
+        raise PermissionError("path escapes the permitted directory")
+    return pathlib.Path(real) if isinstance(path, pathlib.PurePath) else real
+
+
 app = Flask(__name__)
 app.secret_key = "your_secret_key_here"  # Required for flash messages
 
@@ -19,7 +39,7 @@ def lab1():
         try:
             # Vulnerable implementation - allows directory traversal
             file_path = os.path.join(os.path.dirname(__file__), file)
-            with open(file_path, "r") as f:
+            with open(_confine_path(os.path.join(os.path.dirname(__file__), "blogs"), file_path), "r") as f:
                 blog_content = f.read()
             flash("Success! Keep exploring...", "success")
             return render_template("lab1.html", blog=blog_content)
