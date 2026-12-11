@@ -2,6 +2,15 @@ from flask import Flask, render_template, request
 import subprocess
 import os
 
+
+def _reject_leading_dash(value):
+    """Return ``str(value)``; refuse values a program would parse as an option."""
+    value = str(value)
+    if value.startswith("-"):
+        raise ValueError("refusing command-line argument that starts with '-'")
+    return value
+
+
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "your-secret-key-here"
 
@@ -20,14 +29,14 @@ def lab1():
         os_type = request.form.get("os", "")
 
         if os_type == "win":
-            command = f"nslookup {domain}"
+            command = ["nslookup", _reject_leading_dash(domain)]
         else:
-            command = f"dig {domain}"
+            command = ["dig", _reject_leading_dash(domain)]
 
         try:
             # Intentionally vulnerable command execution
             process = subprocess.Popen(
-                command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                command, stdout=subprocess.PIPE, stderr=subprocess.PIPE
             )
             stdout, stderr = process.communicate()
             output = stdout.decode("utf-8") + stderr.decode("utf-8")
