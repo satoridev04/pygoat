@@ -54,7 +54,7 @@ def lab():
         try:
             conn = sqlite3.connect("database.db")
             c = conn.cursor()
-            result = c.execute(sql_query).fetchone()
+            result = c.execute("SELECT * FROM users WHERE username=? AND password=?", (str(username), str(password))).fetchone()
             conn.close()
 
             if result:
