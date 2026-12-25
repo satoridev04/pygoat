@@ -3,7 +3,6 @@ import pickle
 import base64
 from dataclasses import dataclass
 
-# The lines below moved in a regression check
 app = Flask(__name__)
 
 
